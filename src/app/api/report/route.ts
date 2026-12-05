@@ -4,7 +4,7 @@ import { isMonth } from "@/lib/constants";
 import { buildMonthReport } from "@/lib/report";
 
 export async function GET(req: NextRequest) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const month = req.nextUrl.searchParams.get("month");
   if (!isMonth(month)) return bad("month দিন");

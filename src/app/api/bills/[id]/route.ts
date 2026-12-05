@@ -3,7 +3,7 @@ import { run } from "@/lib/db";
 import { bad, guard, readJson, toAmount } from "@/lib/api";
 
 export async function PATCH(req: Request, ctx: RouteContext<"/api/bills/[id]">) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const { id } = await ctx.params;
   const body = await readJson<{ name?: string; amount?: number }>(req);
@@ -16,7 +16,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/bills/[id]">) 
 }
 
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/bills/[id]">) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const { id } = await ctx.params;
   await run(`DELETE FROM common_bills WHERE id = ?`, [id]);

@@ -5,7 +5,7 @@ import { isDate, isMonth, monthRange } from "@/lib/constants";
 
 // ?date=YYYY-MM-DD -> entries for one day, ?month=YYYY-MM -> all entries of the month
 export async function GET(req: NextRequest) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const date = req.nextUrl.searchParams.get("date");
   const month = req.nextUrl.searchParams.get("month");
@@ -27,7 +27,7 @@ type Entry = { member_id: number; breakfast: boolean | number; lunch: boolean | 
 
 // Saves all members' meals for one date
 export async function PUT(req: Request) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const body = await readJson<{ date?: string; entries?: Entry[] }>(req);
   if (!body || !isDate(body.date ?? null) || !Array.isArray(body.entries)) return bad("ভুল ডাটা");

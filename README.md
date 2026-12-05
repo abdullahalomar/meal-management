@@ -21,10 +21,13 @@ SQLite (`@libsql/client`)।
 - **অনলাইনে:** [Turso](https://turso.tech) ডাটাবেজ ব্যবহার হয় — `TURSO_DATABASE_URL` আর `TURSO_AUTH_TOKEN` সেট করলে।
 - টেবিলগুলো প্রথম রিকোয়েস্টে নিজে থেকেই তৈরি হয়।
 
-## লগইন
+## লগইন ও অ্যাডমিন
 
-`APP_PASSWORD` সেট করলে সাইটে ঢুকতে পাসওয়ার্ড লাগবে (বাসার সবাই একই পাসওয়ার্ড)। সেট না করলে লগইন বন্ধ থাকে — শুধু নিজের কম্পিউটারে চালানোর জন্য।
-পাসওয়ার্ড বদলালে সবাই লগআউট হয়ে যাবে।
+- মোবাইল নম্বর + পাসওয়ার্ড দিয়ে অথবা Google দিয়ে অ্যাকাউন্ট খোলা যায়। অ্যাকাউন্ট খুললে সে নিজে থেকেই মেম্বার তালিকায় যোগ হয়।
+- **সবার প্রথমে যে অ্যাকাউন্ট খুলবে সে অ্যাডমিন।** এরপর নতুন অ্যাকাউন্ট "অপেক্ষমাণ" থাকে — অ্যাডমিন প্যানেল থেকে অনুমোদন দিলে তবেই হিসাব দেখতে পারে।
+- অনুমোদনের সময় চাইলে আগে থেকে তালিকায় থাকা মেম্বারের সাথে অ্যাকাউন্ট যুক্ত করা যায় (পুরনো হিসাব থেকে যায়)।
+- **শুধু অ্যাডমিন** মেম্বারের নাম বদলাতে, সক্রিয়/নিষ্ক্রিয় করতে, মুছে ফেলতে আর অন্যকে অ্যাডমিন বানাতে পারে। মিল, জমা, বাজার, কমন বিলের এন্ট্রি সব অনুমোদিত মেম্বার দিতে পারে।
+- পাসওয়ার্ড scrypt দিয়ে হ্যাশ করে রাখা হয়; লগইন সেশন ৩০ দিন থাকে।
 
 ## এনভায়রনমেন্ট ভ্যারিয়েবল
 
@@ -34,15 +37,27 @@ SQLite (`@libsql/client`)।
 | --- | --- |
 | `TURSO_DATABASE_URL` | Turso ডাটাবেজের URL (`libsql://...`) |
 | `TURSO_AUTH_TOKEN` | Turso ডাটাবেজের টোকেন |
-| `APP_PASSWORD` | সাইটে ঢোকার পাসওয়ার্ড |
+| `GOOGLE_CLIENT_ID` | Google লগইনের Client ID (না দিলে Google বাটন দেখাবে না) |
+| `GOOGLE_CLIENT_SECRET` | Google লগইনের Client Secret |
+| `APP_URL` | (ঐচ্ছিক) সাইটের ঠিকানা, যেমন `https://frendz-meal-management.vercel.app` |
+
+### Google লগইন চালু করা
+
+1. https://console.cloud.google.com এ একটা প্রজেক্ট বানান।
+2. **APIs & Services → OAuth consent screen**: অ্যাপের নাম দিন, User type **External**, তারপর **Publish app**।
+3. **Credentials → Create Credentials → OAuth client ID** → টাইপ **Web application**।
+4. **Authorized redirect URIs** এ দিন:
+   - `https://frendz-meal-management.vercel.app/api/auth/google/callback`
+   - `http://localhost:3000/api/auth/google/callback` (লোকালে টেস্টের জন্য)
+5. পাওয়া Client ID আর Client Secret, Vercel এর Environment Variables এ বসিয়ে Redeploy করুন।
 
 ## অনলাইনে হোস্ট করা (Vercel + Turso, ফ্রি)
 
 1. **Turso:** turso.tech এ একাউন্ট খুলে একটা ডাটাবেজ বানান। ডাটাবেজের **URL** আর একটা **Auth Token** কপি করুন।
 2. **GitHub:** একটা নতুন খালি (private) repo বানিয়ে এই প্রজেক্ট push করুন।
 3. **Vercel:** vercel.com এ GitHub দিয়ে লগইন → **Add New → Project** → repo সিলেক্ট করুন।
-   **Environment Variables** এ উপরের তিনটি মান বসিয়ে **Deploy** চাপুন।
-4. পাওয়া লিংক আর পাসওয়ার্ড বাসার সবাইকে দিন।
+   **Environment Variables** এ উপরের মানগুলো বসিয়ে **Deploy** চাপুন।
+4. সবার আগে নিজে অ্যাকাউন্ট খুলুন (আপনি অ্যাডমিন হবেন), তারপর লিংক বাসার সবাইকে দিন।
 
 সার্ভার ফাংশন `vercel.json` এ Mumbai (`bom1`) রিজিয়নে চলে, Turso ডাটাবেজের কাছাকাছি। ডাটাবেজের লোকেশন বদলালে এটাও বদলান।
 

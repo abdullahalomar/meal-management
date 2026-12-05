@@ -4,7 +4,7 @@ import { bad, guard, readJson, toAmount } from "@/lib/api";
 import { isMonth } from "@/lib/constants";
 
 export async function GET(req: NextRequest) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const month = req.nextUrl.searchParams.get("month");
   if (!isMonth(month)) return bad("month দিন");
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
 // { month, name, amount } adds one bill; { month, copyFrom } copies all bills from another month
 export async function POST(req: Request) {
-  const denied = await guard();
+  const { denied } = await guard();
   if (denied) return denied;
   const body = await readJson<{ month?: string; name?: string; amount?: number; copyFrom?: string }>(req);
   if (!isMonth(body?.month ?? null)) return bad("মাস দিন");

@@ -56,6 +56,26 @@ const SCHEMA = `
     amount REAL NOT NULL
   );
 
+  -- login accounts; each account belongs to one member
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL UNIQUE REFERENCES members(id) ON DELETE CASCADE,
+    phone TEXT UNIQUE,
+    password_hash TEXT,
+    google_sub TEXT UNIQUE,
+    email TEXT,
+    role TEXT NOT NULL DEFAULT 'member',     -- 'admin' | 'member'
+    status TEXT NOT NULL DEFAULT 'pending',  -- 'pending' | 'approved'
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- token_hash is sha256 of the cookie value, so a leaked DB can't be used to log in
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_meals_date ON meals(date);
   CREATE INDEX IF NOT EXISTS idx_deposits_date ON deposits(date);
   CREATE INDEX IF NOT EXISTS idx_bazar_date ON bazar(date);

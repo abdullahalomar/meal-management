@@ -13,11 +13,13 @@ const links = [
   { href: "/report", label: "মাসিক হিসাব", icon: "📊" },
 ];
 
-export function Nav() {
+const adminLink = { href: "/admin", label: "অ্যাডমিন প্যানেল", icon: "🛡" };
+
+export function Nav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
-      {links.map((l) => {
+      {(isAdmin ? [...links, adminLink] : links).map((l) => {
         const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
         return (
           <Link

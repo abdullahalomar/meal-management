@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { queryOne, run } from "@/lib/db";
 import { bad, guard, readJson } from "@/lib/api";
 
+// Only the admin can rename members or switch them active/inactive
 export async function PATCH(req: Request, ctx: RouteContext<"/api/members/[id]">) {
-  const denied = await guard();
+  const { denied } = await guard({ admin: true });
   if (denied) return denied;
   const { id } = await ctx.params;
   const body = await readJson<{ name?: string; phone?: string; active?: boolean }>(req);
@@ -23,10 +24,12 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/members/[id]">
   return NextResponse.json({ ok: true });
 }
 
+// Deletes the member, their login account and all their meals/deposits
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/members/[id]">) {
-  const denied = await guard();
+  const { user, denied } = await guard({ admin: true });
   if (denied) return denied;
   const { id } = await ctx.params;
+  if (Number(id) === user.member_id) return bad("নিজেকে মুছে ফেলা যাবে না");
   await run(`DELETE FROM members WHERE id = ?`, [id]);
   return NextResponse.json({ ok: true });
 }
