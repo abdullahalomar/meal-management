@@ -6,13 +6,16 @@ import { useData } from "@/lib/useData";
 import { useMonth } from "@/components/MonthProvider";
 import { shiftMonth } from "@/components/MonthPicker";
 import { Card, Empty, PageHeader, Stat, btnCls, btnGhostCls, inputCls, tdCls, thCls } from "@/components/ui";
-import { DEFAULT_BILL_NAMES, formatTaka, monthLabel, toBn } from "@/lib/constants";
+import { DEFAULT_BILL_NAMES } from "@/lib/constants";
+import { useLang } from "@/components/LangProvider";
 import type { MonthReport } from "@/lib/report";
 
 type Bill = { id: number; month: string; name: string; amount: number };
 
 export default function BillsPage() {
   const { month } = useMonth();
+  const { lang, tr, digits, formatTaka, monthLabel } = useLang();
+  const billNames = DEFAULT_BILL_NAMES[lang];
   const { data: bills, reload } = useData<Bill[]>(`/api/bills?month=${month}`);
   const { data: report, reload: reloadReport } = useData<MonthReport>(`/api/report?month=${month}`);
   const [form, setForm] = useState({ name: "", amount: "" });
@@ -58,7 +61,7 @@ export default function BillsPage() {
   }
 
   async function remove(b: Bill) {
-    if (!confirm(`"${b.name}" বিলটি মুছবেন?`)) return;
+    if (!confirm(tr(`Delete the "${b.name}" bill?`, `"${b.name}" বিলটি মুছবেন?`))) return;
     await api(`/api/bills/${b.id}`, { method: "DELETE" });
     refresh();
   }
@@ -67,23 +70,23 @@ export default function BillsPage() {
 
   return (
     <>
-      <PageHeader title="কমন বিল" subtitle="বাসা ভাড়া, হেল্পিং হ্যান্ড, ময়লা, বিদ্যুৎ — সব সক্রিয় মেম্বারের মধ্যে সমান ভাগ হবে" />
+      <PageHeader title={tr("Shared bills", "কমন বিল")} subtitle={tr("Rent, helping hand, garbage, electricity — split equally among all active members", "বাসা ভাড়া, হেল্পিং হ্যান্ড, ময়লা, বিদ্যুৎ — সব সক্রিয় মেম্বারের মধ্যে সমান ভাগ হবে")} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="মোট কমন বিল" value={formatTaka(total)} tone="sky" />
-        <Stat label="ভাগ হবে" value={`${toBn(report?.billSharingMembers ?? 0)} জনে`} hint="সক্রিয় মেম্বার" />
-        <Stat label="জনপ্রতি কমন বিল" value={formatTaka(report?.commonBillPerMember ?? 0)} tone="emerald" />
+        <Stat label={tr("Total shared bills", "মোট কমন বিল")} value={formatTaka(total)} tone="sky" />
+        <Stat label={tr("Split between", "ভাগ হবে")} value={tr(`${digits(report?.billSharingMembers ?? 0)} people`, `${digits(report?.billSharingMembers ?? 0)} জনে`)} hint={tr("Active members", "সক্রিয় মেম্বার")} />
+        <Stat label={tr("Shared bills per person", "জনপ্রতি কমন বিল")} value={formatTaka(report?.commonBillPerMember ?? 0)} tone="emerald" />
       </div>
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <Card title="বিল যোগ করুন" className="h-fit">
+        <Card title={tr("Add bill", "বিল যোগ করুন")} className="h-fit">
           <form onSubmit={add} className="space-y-3">
             <div>
-              <label className="mb-1 block text-sm text-slate-600">বিলের নাম *</label>
-              <input className={inputCls} list="bill-names" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="যেমন: বাসা ভাড়া" />
+              <label className="mb-1 block text-sm text-slate-600">{tr("Bill name", "বিলের নাম")} *</label>
+              <input className={inputCls} list="bill-names" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr("e.g. House rent", "যেমন: বাসা ভাড়া")} />
               <datalist id="bill-names">
-                {DEFAULT_BILL_NAMES.map((n) => <option key={n} value={n} />)}
+                {billNames.map((n) => <option key={n} value={n} />)}
               </datalist>
               <div className="mt-2 flex flex-wrap gap-1">
-                {DEFAULT_BILL_NAMES.map((n) => (
+                {billNames.map((n) => (
                   <button type="button" key={n} onClick={() => setForm({ ...form, name: n })} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
                     {n}
                   </button>
@@ -91,34 +94,34 @@ export default function BillsPage() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-sm text-slate-600">টাকা (মোট) *</label>
-              <input type="number" min="0" step="any" className={inputCls} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="যেমন: 15000" />
+              <label className="mb-1 block text-sm text-slate-600">{tr("Amount (total)", "টাকা (মোট)")} *</label>
+              <input type="number" min="0" step="any" className={inputCls} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder={tr("e.g. 15000", "যেমন: 15000")} />
             </div>
             {error && <p className="text-sm text-rose-600">{error}</p>}
-            <button className={`${btnCls} w-full`}>+ বিল যোগ করুন</button>
+            <button className={`${btnCls} w-full`}>+ {tr("Add bill", "বিল যোগ করুন")}</button>
           </form>
         </Card>
 
         <Card
-          title={`${monthLabel(month)} এর কমন বিল`}
+          title={tr(`Shared bills for ${monthLabel(month)}`, `${monthLabel(month)} এর কমন বিল`)}
           action={
-            <button className={btnGhostCls} onClick={copyPrevious} title="আগের মাসের ফিক্সড বিলগুলো এই মাসে কপি হবে">
-              ⧉ আগের মাস থেকে কপি
+            <button className={btnGhostCls} onClick={copyPrevious} title={tr("Copies last month's fixed bills into this month", "আগের মাসের ফিক্সড বিলগুলো এই মাসে কপি হবে")}>
+              ⧉ {tr("Copy from last month", "আগের মাস থেকে কপি")}
             </button>
           }
         >
           {!bills ? (
-            <p className="text-sm text-slate-500">লোড হচ্ছে…</p>
+            <p className="text-sm text-slate-500">{tr("Loading…", "লোড হচ্ছে…")}</p>
           ) : bills.length === 0 ? (
-            <Empty>এই মাসে কোনো কমন বিল নেই। বিল যোগ করুন অথবা আগের মাস থেকে কপি করুন।</Empty>
+            <Empty>{tr("No shared bills this month. Add a bill or copy last month's.", "এই মাসে কোনো কমন বিল নেই। বিল যোগ করুন অথবা আগের মাস থেকে কপি করুন।")}</Empty>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="border-b border-slate-200">
                   <tr>
-                    <th className={thCls}>বিল</th>
-                    <th className={`${thCls} text-right`}>মোট টাকা</th>
-                    <th className={`${thCls} text-right`}>জনপ্রতি</th>
+                    <th className={thCls}>{tr("Bill", "বিল")}</th>
+                    <th className={`${thCls} text-right`}>{tr("Total", "মোট টাকা")}</th>
+                    <th className={`${thCls} text-right`}>{tr("Per person", "জনপ্রতি")}</th>
                     <th className={thCls}></th>
                   </tr>
                 </thead>
@@ -130,8 +133,8 @@ export default function BillsPage() {
                         <td className={tdCls}><input type="number" className={`${inputCls} text-right`} value={editing.amount} onChange={(e) => setEditing({ ...editing, amount: e.target.value })} /></td>
                         <td className={tdCls}></td>
                         <td className={`${tdCls} whitespace-nowrap text-right`}>
-                          <button className={btnCls} onClick={saveEdit}>সেভ</button>{" "}
-                          <button className={btnGhostCls} onClick={() => setEditing(null)}>বাতিল</button>
+                          <button className={btnCls} onClick={saveEdit}>{tr("Save", "সেভ")}</button>{" "}
+                          <button className={btnGhostCls} onClick={() => setEditing(null)}>{tr("Cancel", "বাতিল")}</button>
                         </td>
                       </tr>
                     ) : (
@@ -142,8 +145,8 @@ export default function BillsPage() {
                           {report?.billSharingMembers ? formatTaka(Math.round((b.amount / report.billSharingMembers) * 100) / 100) : "—"}
                         </td>
                         <td className={`${tdCls} whitespace-nowrap text-right`}>
-                          <button className="mr-3 text-xs text-slate-600 hover:underline" onClick={() => setEditing({ id: b.id, name: b.name, amount: String(b.amount) })}>এডিট</button>
-                          <button className="text-xs text-rose-600 hover:underline" onClick={() => remove(b)}>মুছুন</button>
+                          <button className="mr-3 text-xs text-slate-600 hover:underline" onClick={() => setEditing({ id: b.id, name: b.name, amount: String(b.amount) })}>{tr("Edit", "এডিট")}</button>
+                          <button className="text-xs text-rose-600 hover:underline" onClick={() => remove(b)}>{tr("Delete", "মুছুন")}</button>
                         </td>
                       </tr>
                     )
@@ -151,7 +154,7 @@ export default function BillsPage() {
                 </tbody>
                 <tfoot className="border-t-2 border-slate-200">
                   <tr>
-                    <td className={`${tdCls} font-bold`}>মোট</td>
+                    <td className={`${tdCls} font-bold`}>{tr("Total", "মোট")}</td>
                     <td className={`${tdCls} text-right font-bold tabular-nums text-sky-700`}>{formatTaka(total)}</td>
                     <td className={`${tdCls} text-right font-bold tabular-nums`}>{formatTaka(report?.commonBillPerMember ?? 0)}</td>
                     <td></td>

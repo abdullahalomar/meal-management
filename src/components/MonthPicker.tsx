@@ -1,7 +1,7 @@
 "use client";
 
 import { useMonth } from "./MonthProvider";
-import { monthLabel } from "@/lib/constants";
+import { useLang } from "./LangProvider";
 
 function shift(month: string, delta: number) {
   const [y, m] = month.split("-").map(Number);
@@ -11,12 +11,13 @@ function shift(month: string, delta: number) {
 
 export function MonthPicker() {
   const { month, setMonth } = useMonth();
+  const { tr, monthLabel } = useLang();
   return (
     <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
       <button
         onClick={() => setMonth(shift(month, -1))}
         className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100"
-        aria-label="আগের মাস"
+        aria-label={tr("Previous month", "আগের মাস")}
       >
         ‹
       </button>
@@ -32,7 +33,7 @@ export function MonthPicker() {
       <button
         onClick={() => setMonth(shift(month, 1))}
         className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100"
-        aria-label="পরের মাস"
+        aria-label={tr("Next month", "পরের মাস")}
       >
         ›
       </button>

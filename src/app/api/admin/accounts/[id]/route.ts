@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/accounts/
   const { id } = await ctx.params;
   const body = await readJson<{ action?: string; linkMemberId?: number | null }>(req);
   const account = await queryOne<Account>(`SELECT id, member_id, role, status FROM users WHERE id = ?`, [id]);
-  if (!account) return bad("অ্যাকাউন্ট পাওয়া যায়নি", 404);
+  if (!account) return bad("Account not found", "অ্যাকাউন্ট পাওয়া যায়নি", 404);
 
   switch (body?.action) {
     case "approve": {
@@ -25,8 +25,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/accounts/
           `SELECT m.id, EXISTS(SELECT 1 FROM users WHERE member_id = m.id) AS taken FROM members m WHERE m.id = ?`,
           [link]
         );
-        if (!target) return bad("মেম্বার পাওয়া যায়নি", 404);
-        if (target.taken) return bad("এই মেম্বারের সাথে আগেই একটা অ্যাকাউন্ট যুক্ত আছে");
+        if (!target) return bad("Member not found", "মেম্বার পাওয়া যায়নি", 404);
+        if (target.taken) return bad("This member is already linked to an account", "এই মেম্বারের সাথে আগেই একটা অ্যাকাউন্ট যুক্ত আছে");
         await transaction([
           { sql: `UPDATE users SET member_id = ?, status = 'approved' WHERE id = ?`, args: [link, account.id] },
           { sql: `UPDATE members SET active = 1, phone = COALESCE(phone, (SELECT phone FROM users WHERE id = ?)) WHERE id = ?`, args: [account.id, link] },
@@ -41,16 +41,16 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/accounts/
       break;
     }
     case "make_admin":
-      if (account.status !== "approved") return bad("আগে অনুমোদন দিন");
+      if (account.status !== "approved") return bad("Approve the account first", "আগে অনুমোদন দিন");
       await transaction([{ sql: `UPDATE users SET role = 'admin' WHERE id = ?`, args: [account.id] }]);
       break;
     case "remove_admin":
       if (account.role !== "admin") break;
-      if ((await adminCount()) <= 1) return bad("অন্তত একজন অ্যাডমিন থাকতে হবে");
+      if ((await adminCount()) <= 1) return bad("There must be at least one admin", "অন্তত একজন অ্যাডমিন থাকতে হবে");
       await transaction([{ sql: `UPDATE users SET role = 'member' WHERE id = ?`, args: [account.id] }]);
       break;
     default:
-      return bad("ভুল অ্যাকশন");
+      return bad("Invalid action", "ভুল অ্যাকশন");
   }
 
   // If an admin removed their own admin role, the client reloads to drop admin screens

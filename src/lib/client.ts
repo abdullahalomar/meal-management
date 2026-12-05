@@ -1,3 +1,5 @@
+import { LANG_COOKIE } from "./constants";
+
 export async function api<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init ?? {};
   const res = await fetch(url, {
@@ -17,7 +19,11 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
       window.location.href = "/pending";
     }
   }
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? "কিছু একটা সমস্যা হয়েছে");
+  if (!res.ok) {
+    const { error, error_bn } = data as { error?: string; error_bn?: string };
+    const bn = document.cookie.includes(`${LANG_COOKIE}=bn`);
+    throw new Error((bn ? error_bn : error) ?? error ?? (bn ? "কিছু একটা সমস্যা হয়েছে" : "Something went wrong"));
+  }
   return data as T;
 }
 

@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       await query(`SELECT member_id, date, breakfast, lunch, dinner FROM meals WHERE date BETWEEN ? AND ?`, [start, end])
     );
   }
-  return bad("date অথবা month দিন");
+  return bad("Date or month is required", "date অথবা month দিন");
 }
 
 type Entry = { member_id: number; breakfast: boolean | number; lunch: boolean | number; dinner: boolean | number };
@@ -30,7 +30,7 @@ export async function PUT(req: Request) {
   const { denied } = await guard();
   if (denied) return denied;
   const body = await readJson<{ date?: string; entries?: Entry[] }>(req);
-  if (!body || !isDate(body.date ?? null) || !Array.isArray(body.entries)) return bad("ভুল ডাটা");
+  if (!body || !isDate(body.date ?? null) || !Array.isArray(body.entries)) return bad("Invalid data", "ভুল ডাটা");
   const date = body.date!;
 
   await transaction(

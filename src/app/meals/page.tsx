@@ -4,16 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type Member } from "@/lib/client";
 import { useData } from "@/lib/useData";
 import { Card, Empty, PageHeader, btnCls, btnGhostCls, tdCls, thCls } from "@/components/ui";
-import { MEAL_WEIGHT, formatNum, monthLabel, monthRange, toBn, today } from "@/lib/constants";
+import { MEAL_WEIGHT, monthRange, today } from "@/lib/constants";
+import { useLang } from "@/components/LangProvider";
 
 type MealRow = { member_id: number; date: string; breakfast: number; lunch: number; dinner: number };
 type Slot = "breakfast" | "lunch" | "dinner";
 type DayState = Record<number, Record<Slot, boolean>>;
 
-const SLOTS: { key: Slot; label: string; weight: number }[] = [
-  { key: "breakfast", label: "সকাল", weight: MEAL_WEIGHT.breakfast },
-  { key: "lunch", label: "দুপুর", weight: MEAL_WEIGHT.lunch },
-  { key: "dinner", label: "রাত", weight: MEAL_WEIGHT.dinner },
+const SLOTS: { key: Slot; en: string; bn: string; weight: number }[] = [
+  { key: "breakfast", en: "Breakfast", bn: "সকাল", weight: MEAL_WEIGHT.breakfast },
+  { key: "lunch", en: "Lunch", bn: "দুপুর", weight: MEAL_WEIGHT.lunch },
+  { key: "dinner", en: "Dinner", bn: "রাত", weight: MEAL_WEIGHT.dinner },
 ];
 
 const weightOf = (r: { breakfast: number | boolean; lunch: number | boolean; dinner: number | boolean }) =>
@@ -27,6 +28,7 @@ function shiftDate(date: string, delta: number) {
 
 export default function MealsPage() {
   const [date, setDate] = useState(today);
+  const { tr, digits, formatNum, monthLabel } = useLang();
   const month = date.slice(0, 7);
   const { data: members } = useData<Member[]>("/api/members");
   const { data: dayRows } = useData<MealRow[]>(`/api/meals?date=${date}`);
@@ -82,7 +84,7 @@ export default function MealsPage() {
         },
       });
       setDirty(false);
-      setMsg("সেভ হয়েছে ✓");
+      setMsg(tr("Saved ✓", "সেভ হয়েছে ✓"));
       reloadMonth();
     } catch (e) {
       setMsg((e as Error).message);
@@ -92,7 +94,7 @@ export default function MealsPage() {
   }
 
   function changeDate(d: string) {
-    if (dirty && !confirm("এই দিনের পরিবর্তন সেভ করা হয়নি। তবুও অন্য দিনে যাবেন?")) return;
+    if (dirty && !confirm(tr("Changes for this day aren't saved. Switch day anyway?", "এই দিনের পরিবর্তন সেভ করা হয়নি। তবুও অন্য দিনে যাবেন?"))) return;
     setDate(d);
     setMsg("");
   }
@@ -117,42 +119,42 @@ export default function MealsPage() {
   return (
     <>
       <PageHeader
-        title="মিল এন্ট্রি"
-        subtitle="সকাল = ০.৫ মিল, দুপুর = ১ মিল, রাত = ১ মিল (দিনে সর্বোচ্চ ২.৫)"
+        title={tr("Meal entry", "মিল এন্ট্রি")}
+        subtitle={tr("Breakfast = 0.5 meal, lunch = 1 meal, dinner = 1 meal (max 2.5 a day)", "সকাল = ০.৫ মিল, দুপুর = ১ মিল, রাত = ১ মিল (দিনে সর্বোচ্চ ২.৫)")}
         withMonth={false}
       >
         <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-          <button className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100" onClick={() => changeDate(shiftDate(date, -1))} aria-label="আগের দিন">‹</button>
+          <button className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100" onClick={() => changeDate(shiftDate(date, -1))} aria-label={tr("Previous day", "আগের দিন")}>‹</button>
           <input type="date" value={date} onChange={(e) => e.target.value && changeDate(e.target.value)} className="rounded-md px-1 text-sm font-semibold text-slate-800 outline-none" />
-          <button className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100" onClick={() => changeDate(shiftDate(date, 1))} aria-label="পরের দিন">›</button>
+          <button className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100" onClick={() => changeDate(shiftDate(date, 1))} aria-label={tr("Next day", "পরের দিন")}>›</button>
         </div>
       </PageHeader>
 
       <Card
-        title={`${toBn(date.split("-").reverse().join("/"))} তারিখের মিল`}
-        action={<span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">মোট {formatNum(dayTotal)} মিল</span>}
+        title={tr(`Meals on ${date.split("-").reverse().join("/")}`, `${digits(date.split("-").reverse().join("/"))} তারিখের মিল`)}
+        action={<span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">{tr(`${formatNum(dayTotal)} meals total`, `মোট ${formatNum(dayTotal)} মিল`)}</span>}
       >
         {!members ? (
-          <p className="text-sm text-slate-500">লোড হচ্ছে…</p>
+          <p className="text-sm text-slate-500">{tr("Loading…", "লোড হচ্ছে…")}</p>
         ) : rows.length === 0 ? (
-          <Empty>কোনো সক্রিয় মেম্বার নেই। আগে মেম্বার পেজ থেকে মেম্বার যোগ করুন।</Empty>
+          <Empty>{tr("No active members. Add members first.", "কোনো সক্রিয় মেম্বার নেই। আগে মেম্বার পেজ থেকে মেম্বার যোগ করুন।")}</Empty>
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="border-b border-slate-200">
                   <tr>
-                    <th className={thCls}>মেম্বার</th>
+                    <th className={thCls}>{tr("Member", "মেম্বার")}</th>
                     {SLOTS.map((s) => (
                       <th key={s.key} className={`${thCls} text-center`}>
-                        <div>{s.label} ({formatNum(s.weight)})</div>
+                        <div>{tr(s.en, s.bn)} ({formatNum(s.weight)})</div>
                         <div className="mt-1 flex flex-col items-center gap-1 whitespace-nowrap normal-case sm:flex-row sm:justify-center">
-                          <button className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600 hover:bg-emerald-100" onClick={() => setColumn(s.key, true)}>সবাই</button>
-                          <button className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600 hover:bg-rose-100" onClick={() => setColumn(s.key, false)}>কেউ না</button>
+                          <button className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600 hover:bg-emerald-100" onClick={() => setColumn(s.key, true)}>{tr("All", "সবাই")}</button>
+                          <button className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600 hover:bg-rose-100" onClick={() => setColumn(s.key, false)}>{tr("None", "কেউ না")}</button>
                         </div>
                       </th>
                     ))}
-                    <th className={`${thCls} text-right`}>মিল</th>
+                    <th className={`${thCls} text-right`}>{tr("Meals", "মিল")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -168,7 +170,7 @@ export default function MealsPage() {
                               className="h-5 w-5 cursor-pointer"
                               checked={get(m.id, s.key)}
                               onChange={(e) => toggle(m.id, s.key, e.target.checked)}
-                              aria-label={`${m.name} ${s.label}`}
+                              aria-label={`${m.name} ${tr(s.en, s.bn)}`}
                             />
                           </td>
                         ))}
@@ -181,22 +183,22 @@ export default function MealsPage() {
             </div>
             <div className="mt-4 flex items-center justify-end gap-3">
               {msg && <span className={`text-sm ${msg.includes("✓") ? "text-emerald-600" : "text-rose-600"}`}>{msg}</span>}
-              {dirty && <span className="text-sm text-amber-600">সেভ করা হয়নি</span>}
+              {dirty && <span className="text-sm text-amber-600">{tr("Not saved", "সেভ করা হয়নি")}</span>}
               <button className={btnCls} onClick={save} disabled={saving || !dirty}>
-                {saving ? "সেভ হচ্ছে…" : "সেভ করুন"}
+                {saving ? tr("Saving…", "সেভ হচ্ছে…") : tr("Save", "সেভ করুন")}
               </button>
             </div>
           </>
         )}
       </Card>
 
-      <Card title={`${monthLabel(month)} — দৈনিক মিলের তালিকা`} className="mt-6">
-        <p className="mb-3 text-xs text-slate-500">যেকোনো তারিখে ক্লিক করলে সেই দিনের এন্ট্রি খুলবে।</p>
+      <Card title={`${monthLabel(month)} — ${tr("daily meals", "দৈনিক মিলের তালিকা")}`} className="mt-6">
+        <p className="mb-3 text-xs text-slate-500">{tr("Click any date to open that day's entry.", "যেকোনো তারিখে ক্লিক করলে সেই দিনের এন্ট্রি খুলবে।")}</p>
         <div className="overflow-x-auto">
           <table className="border-separate border-spacing-0 text-xs">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-white px-2 py-1 text-left font-semibold text-slate-500">মেম্বার</th>
+                <th className="sticky left-0 z-10 bg-white px-2 py-1 text-left font-semibold text-slate-500">{tr("Member", "মেম্বার")}</th>
                 {Array.from({ length: days }, (_, i) => {
                   const d = `${month}-${String(i + 1).padStart(2, "0")}`;
                   return (
@@ -205,12 +207,12 @@ export default function MealsPage() {
                         onClick={() => changeDate(d)}
                         className={`h-7 w-8 rounded font-semibold ${d === date ? "bg-emerald-600 text-white" : "text-slate-500 hover:bg-slate-100"}`}
                       >
-                        {toBn(i + 1)}
+                        {digits(i + 1)}
                       </button>
                     </th>
                   );
                 })}
-                <th className="px-2 font-semibold text-slate-700">মোট</th>
+                <th className="px-2 font-semibold text-slate-700">{tr("Total", "মোট")}</th>
               </tr>
             </thead>
             <tbody>
@@ -238,7 +240,7 @@ export default function MealsPage() {
           </table>
         </div>
         <div className="mt-3 flex justify-end">
-          <button className={btnGhostCls} onClick={() => changeDate(today())}>আজকের দিনে যান</button>
+          <button className={btnGhostCls} onClick={() => changeDate(today())}>{tr("Go to today", "আজকের দিনে যান")}</button>
         </div>
       </Card>
     </>

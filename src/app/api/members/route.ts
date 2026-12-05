@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (denied) return denied;
   const body = await readJson<{ name?: string; phone?: string }>(req);
   const name = body?.name?.trim();
-  if (!name) return bad("মেম্বারের নাম দিন");
+  if (!name) return bad("Enter the member's name", "মেম্বারের নাম দিন");
   const { id } = await run(`INSERT INTO members (name, phone) VALUES (?, ?)`, [name, body?.phone?.trim() || null]);
   return NextResponse.json({ id }, { status: 201 });
 }

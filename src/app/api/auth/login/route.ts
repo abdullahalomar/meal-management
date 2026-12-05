@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!user || !(await verifyPassword(body?.password ?? "", user.password_hash))) {
     // slow down password guessing
     await new Promise((r) => setTimeout(r, 1000));
-    return bad("মোবাইল নম্বর অথবা পাসওয়ার্ড ভুল", 401);
+    return bad("Wrong mobile number or password", "মোবাইল নম্বর অথবা পাসওয়ার্ড ভুল", 401);
   }
   await createSession(user.id);
   return NextResponse.json({ ok: true });

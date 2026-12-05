@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const { denied } = await guard();
   if (denied) return denied;
   const month = req.nextUrl.searchParams.get("month");
-  if (!isMonth(month)) return bad("month দিন");
+  if (!isMonth(month)) return bad("Month is required", "month দিন");
   const { start, end } = monthRange(month);
   return NextResponse.json(
     await query(
@@ -24,8 +24,8 @@ export async function POST(req: Request) {
   if (denied) return denied;
   const body = await readJson<{ date?: string; amount?: number; description?: string; member_id?: number | null }>(req);
   const amount = toAmount(body?.amount);
-  if (!isDate(body?.date ?? null)) return bad("তারিখ দিন");
-  if (!amount) return bad("সঠিক টাকার পরিমাণ দিন");
+  if (!isDate(body?.date ?? null)) return bad("Date is required", "তারিখ দিন");
+  if (!amount) return bad("Enter a valid amount", "সঠিক টাকার পরিমাণ দিন");
   const { id } = await run(`INSERT INTO bazar (date, amount, description, member_id) VALUES (?, ?, ?, ?)`, [
     body!.date!,
     amount,

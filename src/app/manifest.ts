@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 // Lets members "Add to Home Screen" on their phones
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "মিল ম্যানেজার",
-    short_name: "মিল ম্যানেজার",
-    description: "বাসার মিল, বাজার, জমা ও কমন বিলের হিসাব",
+    name: "Meal Management",
+    short_name: "Meals",
+    description: "Track meals, bazar, deposits and shared bills for your mess",
     start_url: "/",
     display: "standalone",
     background_color: "#f6f8f7",

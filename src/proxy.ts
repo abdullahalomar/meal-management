@@ -6,7 +6,7 @@ export function proxy(req: NextRequest) {
   if (req.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
 
   if (req.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "লগইন করুন" }, { status: 401 });
+    return NextResponse.json({ error: "Please log in", error_bn: "লগইন করুন" }, { status: 401 });
   }
   const url = new URL("/login", req.url);
   if (req.nextUrl.pathname !== "/") url.searchParams.set("next", req.nextUrl.pathname);

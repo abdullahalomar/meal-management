@@ -9,8 +9,8 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/bills/[id]">) 
   const body = await readJson<{ name?: string; amount?: number }>(req);
   const name = body?.name?.trim();
   const amount = toAmount(body?.amount);
-  if (!name) return bad("বিলের নাম দিন");
-  if (!amount) return bad("সঠিক টাকার পরিমাণ দিন");
+  if (!name) return bad("Enter the bill name", "বিলের নাম দিন");
+  if (!amount) return bad("Enter a valid amount", "সঠিক টাকার পরিমাণ দিন");
   await run(`UPDATE common_bills SET name = ?, amount = ? WHERE id = ?`, [name, amount, id]);
   return NextResponse.json({ ok: true });
 }

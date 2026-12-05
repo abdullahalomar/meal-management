@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
   if (user) {
     await run(`UPDATE users SET email = ? WHERE id = ?`, [claims.email ?? null, user.id]);
   } else {
-    const name = claims.name?.trim() || claims.email?.split("@")[0] || "নতুন মেম্বার";
+    const name = claims.name?.trim() || claims.email?.split("@")[0] || "New member";
     user = { id: await createAccount({ name, googleSub: claims.sub, email: claims.email ?? null }) };
   }
 

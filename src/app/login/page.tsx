@@ -4,10 +4,12 @@ import { Logo } from "@/components/Logo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { btnCls, inputCls } from "@/components/ui";
+import { useLang } from "@/components/LangProvider";
+import { Toggles } from "@/components/ThemeToggle";
 
-const ERRORS: Record<string, string> = {
-  google_failed: "Google দিয়ে লগইন করা যায়নি। আবার চেষ্টা করুন।",
-  google_off: "Google লগইন এখনো চালু করা হয়নি।",
+const ERRORS: Record<string, [string, string]> = {
+  google_failed: ["Couldn't sign in with Google. Please try again.", "Google দিয়ে লগইন করা যায়নি। আবার চেষ্টা করুন।"],
+  google_off: ["Google sign-in isn't turned on yet.", "Google লগইন এখনো চালু করা হয়নি।"],
 };
 
 function GoogleIcon() {
@@ -27,16 +29,17 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [google, setGoogle] = useState(false);
+  const { tr } = useLang();
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("error");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- show error passed back from the Google callback
-    if (code) setError(ERRORS[code] ?? "লগইন করা যায়নি");
+    if (code) setError(tr(...(ERRORS[code] ?? ["Couldn't log in", "লগইন করা যায়নি"])));
     fetch("/api/auth/providers")
       .then((r) => r.json())
       .then((d) => setGoogle(!!d.google))
       .catch(() => {});
-  }, []);
+  }, [tr]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,29 +71,30 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen place-items-center p-4">
+      <Toggles className="fixed right-4 top-4" />
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
           <Logo size={44} />
           <div>
-            <h1 className="text-lg font-bold text-slate-900">মিল ম্যানেজার</h1>
-            <p className="text-sm text-slate-500">বাসার পুরো হিসাব</p>
+            <h1 className="text-lg font-bold text-slate-900">Meal Management</h1>
+            <p className="text-sm text-slate-500">{tr("Your mess, fully tracked", "বাসার পুরো হিসাব")}</p>
           </div>
         </div>
 
         <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1">
-          {tab("login", "লগইন")}
-          {tab("register", "নতুন অ্যাকাউন্ট")}
+          {tab("login", tr("Log in", "লগইন"))}
+          {tab("register", tr("Sign up", "নতুন অ্যাকাউন্ট"))}
         </div>
 
         <form onSubmit={submit} className="space-y-3">
           {mode === "register" && (
             <div>
-              <label className="mb-1 block text-sm text-slate-600">আপনার নাম</label>
+              <label className="mb-1 block text-sm text-slate-600">{tr("Your name", "আপনার নাম")}</label>
               <input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" />
             </div>
           )}
           <div>
-            <label className="mb-1 block text-sm text-slate-600">মোবাইল নম্বর</label>
+            <label className="mb-1 block text-sm text-slate-600">{tr("Mobile number", "মোবাইল নম্বর")}</label>
             <input
               type="tel"
               inputMode="tel"
@@ -102,19 +106,19 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-600">পাসওয়ার্ড</label>
+            <label className="mb-1 block text-sm text-slate-600">{tr("Password", "পাসওয়ার্ড")}</label>
             <input
               type="password"
               className={inputCls}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              placeholder={mode === "register" ? "কমপক্ষে ৬ অক্ষর" : ""}
+              placeholder={mode === "register" ? tr("At least 6 characters", "কমপক্ষে ৬ অক্ষর") : ""}
             />
           </div>
           {error && <p className="text-sm text-rose-600">{error}</p>}
           <button className={`${btnCls} w-full`} disabled={loading}>
-            {loading ? "অপেক্ষা করুন…" : mode === "login" ? "লগইন" : "অ্যাকাউন্ট খুলুন"}
+            {loading ? tr("Please wait…", "অপেক্ষা করুন…") : mode === "login" ? tr("Log in", "লগইন") : tr("Create account", "অ্যাকাউন্ট খুলুন")}
           </button>
         </form>
 
@@ -122,20 +126,20 @@ export default function LoginPage() {
           <>
             <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
               <div className="h-px flex-1 bg-slate-200" />
-              অথবা
+              {tr("or", "অথবা")}
               <div className="h-px flex-1 bg-slate-200" />
             </div>
             <a
               href="/api/auth/google"
               className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <GoogleIcon /> Google দিয়ে চালিয়ে যান
+              <GoogleIcon /> {tr("Continue with Google", "Google দিয়ে চালিয়ে যান")}
             </a>
           </>
         )}
 
         {mode === "register" && (
-          <p className="mt-4 text-xs text-slate-500">নতুন অ্যাকাউন্ট খোলার পর অ্যাডমিন অনুমোদন দিলে তবেই হিসাব দেখতে পারবেন।</p>
+          <p className="mt-4 text-xs text-slate-500">{tr("After signing up, you can see the accounts once an admin approves you.", "নতুন অ্যাকাউন্ট খোলার পর অ্যাডমিন অনুমোদন দিলে তবেই হিসাব দেখতে পারবেন।")}</p>
         )}
       </div>
     </div>
