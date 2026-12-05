@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-bangla), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: #f6f8f7;
+  color: #0f172a;
+}
+
+input[type="checkbox"] {
+  accent-color: #059669;
+}
