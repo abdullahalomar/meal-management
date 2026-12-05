@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/Logo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { btnCls, inputCls } from "@/components/ui";
@@ -69,7 +70,7 @@ export default function LoginPage() {
     <div className="grid min-h-screen place-items-center p-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-600 text-xl text-white">🍛</div>
+          <Logo size={44} />
           <div>
             <h1 className="text-lg font-bold text-slate-900">মিল ম্যানেজার</h1>
             <p className="text-sm text-slate-500">বাসার পুরো হিসাব</p>
