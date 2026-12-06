@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import { Hind_Siliguri } from "next/font/google";
+import { Noto_Sans_Bengali, Open_Sans } from "next/font/google";
 import "./globals.css";
 import { MonthProvider } from "@/components/MonthProvider";
 import { Shell } from "@/components/Shell";
@@ -9,11 +9,10 @@ import { LangProvider } from "@/components/LangProvider";
 import { themeScript } from "@/components/ThemeToggle";
 import { LANG_COOKIE, isLang } from "@/lib/constants";
 
-const bangla = Hind_Siliguri({
-  variable: "--font-bangla",
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-});
+// Open Sans everywhere. It has no Bangla letters, so the browser takes just those from
+// Noto Sans Bengali, which is drawn to match Open Sans
+const openSans = Open_Sans({ variable: "--font-open-sans", subsets: ["latin"] });
+const bangla = Noto_Sans_Bengali({ variable: "--font-bangla", subsets: ["bengali"] });
 
 export const metadata: Metadata = {
   title: "Meal Management",
@@ -28,7 +27,7 @@ async function WithLang({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bangla.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${openSans.variable} ${bangla.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
