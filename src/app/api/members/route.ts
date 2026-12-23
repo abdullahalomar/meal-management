@@ -8,7 +8,8 @@ export async function GET() {
   const members = await query(
     `SELECT m.id, m.name, m.phone, m.active, m.created_at,
        u.id AS user_id, u.role, u.status, u.email,
-       u.google_sub IS NOT NULL AS has_google, u.password_hash IS NOT NULL AS has_password
+       u.google_sub IS NOT NULL AS has_google, u.password_hash IS NOT NULL AS has_password,
+       EXISTS(SELECT 1 FROM reset_requests r WHERE r.user_id = u.id) AS reset_requested
      FROM members m LEFT JOIN users u ON u.member_id = m.id
      ORDER BY m.active DESC, m.name COLLATE NOCASE`
   );

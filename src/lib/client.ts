@@ -39,6 +39,7 @@ export type Member = {
   email: string | null;
   has_google: number | null;
   has_password: number | null;
+  reset_requested: number | null;
 };
 
 export type Me = {

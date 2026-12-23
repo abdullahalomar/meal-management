@@ -1,19 +1,20 @@
 import { NextResponse } from "next/server";
 import { queryOne, transaction } from "@/lib/db";
 import { bad, guard, readJson } from "@/lib/api";
+import { createResetToken } from "@/lib/auth";
 
-type Account = { id: number; member_id: number; role: string; status: string };
+type Account = { id: number; member_id: number; role: string; status: string; phone: string | null };
 
 const adminCount = async () =>
   (await queryOne<{ n: number }>(`SELECT COUNT(*) n FROM users WHERE role = 'admin' AND status = 'approved'`))?.n ?? 0;
 
-// approve (optionally linking the account to an existing member), make_admin, remove_admin
+// approve (optionally linking the account to an existing member), make_admin, remove_admin, reset_link
 export async function POST(req: Request, ctx: RouteContext<"/api/admin/accounts/[id]">) {
   const { user, denied } = await guard({ admin: true });
   if (denied) return denied;
   const { id } = await ctx.params;
   const body = await readJson<{ action?: string; linkMemberId?: number | null }>(req);
-  const account = await queryOne<Account>(`SELECT id, member_id, role, status FROM users WHERE id = ?`, [id]);
+  const account = await queryOne<Account>(`SELECT id, member_id, role, status, phone FROM users WHERE id = ?`, [id]);
   if (!account) return bad("Account not found", "অ্যাকাউন্ট পাওয়া যায়নি", 404);
 
   switch (body?.action) {
@@ -49,6 +50,14 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/accounts/
       if ((await adminCount()) <= 1) return bad("There must be at least one admin", "অন্তত একজন অ্যাডমিন থাকতে হবে");
       await transaction([{ sql: `UPDATE users SET role = 'member' WHERE id = ?`, args: [account.id] }]);
       break;
+    case "reset_link": {
+      // Only phone accounts log in with a password; Google-only accounts have nothing to reset
+      if (!account.phone) return bad("This account signs in with Google and has no password", "এই অ্যাকাউন্ট Google দিয়ে লগইন করে, এর কোনো পাসওয়ার্ড নেই");
+      const token = await createResetToken(account.id);
+      const origin = process.env.APP_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+      await transaction([{ sql: `DELETE FROM reset_requests WHERE user_id = ?`, args: [account.id] }]);
+      return NextResponse.json({ ok: true, link: `${origin}/reset-password?token=${token}` });
+    }
     default:
       return bad("Invalid action", "ভুল অ্যাকশন");
   }

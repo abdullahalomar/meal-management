@@ -106,4 +106,24 @@ export async function createAccount(a: {
   return user.id;
 }
 
+const RESET_MAX_AGE = 60 * 60 * 24; // reset links work for 24 hours
+
+// New one-time reset link token for an account; any older link for it stops working
+export async function createResetToken(userId: number) {
+  const token = crypto.randomBytes(32).toString("base64url");
+  await transaction([
+    { sql: `DELETE FROM password_resets WHERE user_id = ?`, args: [userId] },
+    { sql: `INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)`, args: [sha256(token), userId, Date.now() + RESET_MAX_AGE * 1000] },
+  ]);
+  return token;
+}
+
+export async function findResetAccount(token: string) {
+  return queryOne<{ user_id: number; name: string }>(
+    `SELECT r.user_id, m.name FROM password_resets r JOIN users u ON u.id = r.user_id JOIN members m ON m.id = u.member_id
+     WHERE r.token_hash = ? AND r.expires_at > ?`,
+    [sha256(token), Date.now()]
+  );
+}
+
 export const googleEnabled = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);

@@ -16,6 +16,7 @@ export default function AdminPage() {
   const [links, setLinks] = useState<Record<number, string>>({});
   const [form, setForm] = useState({ name: "", phone: "" });
   const [error, setError] = useState("");
+  const [resetLink, setResetLink] = useState<{ name: string; link: string; copied?: boolean } | null>(null);
 
   if (me && me.role !== "admin") {
     return <Empty>{tr("This page is for admins only.", "এই পেজটা শুধু অ্যাডমিনের জন্য।")}</Empty>;
@@ -25,6 +26,7 @@ export default function AdminPage() {
   const list = members?.filter((m) => m.status !== "pending") ?? [];
   // Existing members without a login, which a new account can be attached to
   const linkable = list.filter((m) => !m.user_id);
+  const resetRequests = list.filter((m) => m.reset_requested);
 
   async function act(fn: () => Promise<unknown>) {
     try {
@@ -45,6 +47,27 @@ export default function AdminPage() {
       if (res.self && action === "remove_admin") window.location.assign("/");
     });
   };
+
+  const makeResetLink = (m: Member) => {
+    if (!confirm(tr(
+      `Create a password reset link for "${m.name}"? Share it only with them — anyone with the link can set their password for the next 24 hours.`,
+      `"${m.name}" এর জন্য পাসওয়ার্ড রিসেট লিংক বানাবেন? লিংকটা শুধু তাকেই দিন — ২৪ ঘণ্টার মধ্যে লিংক থাকা যে কেউ তার পাসওয়ার্ড বদলাতে পারবে।`
+    ))) return;
+    act(async () => {
+      const { link } = await api<{ link: string }>(`/api/admin/accounts/${m.user_id}`, { method: "POST", json: { action: "reset_link" } });
+      setResetLink({ name: m.name, link });
+    });
+  };
+
+  async function copyLink() {
+    if (!resetLink) return;
+    try {
+      await navigator.clipboard.writeText(resetLink.link);
+      setResetLink({ ...resetLink, copied: true });
+    } catch {
+      // clipboard blocked: the link stays selectable in the box
+    }
+  }
 
   const rename = () =>
     editing &&
@@ -125,6 +148,28 @@ export default function AdminPage() {
         </Card>
       )}
 
+      {resetRequests.length > 0 && (
+        <Card title={tr("Password reset requests", "পাসওয়ার্ড রিসেটের অনুরোধ")} className="mb-6 border-amber-200">
+          <div className="space-y-3">
+            {resetRequests.map((m) => (
+              <div key={m.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-slate-900">{m.name}</div>
+                  <div className="truncate text-xs text-slate-500">{m.phone || m.email}</div>
+                </div>
+                <button className={btnCls} onClick={() => makeResetLink(m)}>🔑 {tr("Create reset link", "রিসেট লিংক বানান")}</button>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            {tr(
+              "Make sure the request really came from them (call or ask in person), then send them the link.",
+              "অনুরোধটা সত্যিই তার কাছ থেকে এসেছে কিনা নিশ্চিত হয়ে নিন (ফোন করে বা সরাসরি জিজ্ঞেস করে), তারপর লিংকটা পাঠান।"
+            )}
+          </p>
+        </Card>
+      )}
+
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
         <Card title={tr("All members", "সব মেম্বার")}>
           {!members ? (
@@ -155,6 +200,11 @@ export default function AdminPage() {
                           <span className="font-semibold text-slate-900">{m.name}</span>
                           {isMe && <span className="text-xs text-emerald-600">({tr("you", "আপনি")})</span>}
                           <RoleBadge m={m} />
+                          {m.reset_requested ? (
+                            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                              {tr("Forgot password", "পাসওয়ার্ড ভুলে গেছে")}
+                            </span>
+                          ) : null}
                         </div>
                       )}
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -180,6 +230,9 @@ export default function AdminPage() {
                           {tr("Needs an account to be admin", "অ্যাডমিন হতে অ্যাকাউন্ট লাগবে")}
                         </span>
                       )}
+                      {m.user_id && m.has_password ? (
+                        <button className={smallBtn} onClick={() => makeResetLink(m)}>🔑 {tr("Reset password", "পাসওয়ার্ড রিসেট")}</button>
+                      ) : null}
                       <button className={smallBtn} onClick={() => setEditing({ id: m.id, name: m.name })}>✏️ {tr("Rename", "নাম বদলান")}</button>
                       <button
                         className={smallBtn}
@@ -219,6 +272,31 @@ export default function AdminPage() {
           </form>
         </Card>
       </div>
+
+      {resetLink && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onClick={() => setResetLink(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold text-slate-900">{tr(`Reset link for ${resetLink.name}`, `${resetLink.name} এর রিসেট লিংক`)}</h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {tr(
+                "Send this link to them (WhatsApp, SMS…). It works once, for 24 hours.",
+                "লিংকটা তাকে পাঠান (WhatsApp, SMS…)। এটা ২৪ ঘণ্টার মধ্যে একবারই কাজ করবে।"
+              )}
+            </p>
+            <textarea
+              readOnly
+              rows={3}
+              value={resetLink.link}
+              onFocus={(e) => e.target.select()}
+              className={`${inputCls} mt-4 resize-none break-all font-mono text-xs`}
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button className={btnGhostCls} onClick={() => setResetLink(null)}>{tr("Close", "বন্ধ")}</button>
+              <button className={btnCls} onClick={copyLink}>{resetLink.copied ? `✓ ${tr("Copied", "কপি হয়েছে")}` : tr("Copy link", "লিংক কপি করুন")}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

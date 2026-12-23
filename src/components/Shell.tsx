@@ -11,7 +11,7 @@ import { logout, type Me } from "@/lib/client";
 const UserContext = createContext<Me | null>(null);
 export const useMe = () => useContext(UserContext);
 
-const BARE_PAGES = ["/login", "/pending"];
+const BARE_PAGES = ["/login", "/pending", "/reset-password"];
 
 // Loads the logged-in account and wraps every page (except login/pending) in the sidebar layout
 export function Shell({ children }: { children: React.ReactNode }) {

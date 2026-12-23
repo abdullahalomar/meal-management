@@ -14,5 +14,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/auth|_next/static|_next/image|icon.svg|apple-icon|manifest.webmanifest).*)"],
+  matcher: ["/((?!login|reset-password|api/auth|_next/static|_next/image|icon.svg|apple-icon|manifest.webmanifest).*)"],
 };

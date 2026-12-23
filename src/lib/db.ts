@@ -76,6 +76,19 @@ const SCHEMA = `
     expires_at INTEGER NOT NULL
   );
 
+  -- one-time password reset links an admin hands out; token_hash is sha256 of the link's token
+  CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  );
+
+  -- "forgot password" requests from the login page, shown to admins until handled
+  CREATE TABLE IF NOT EXISTS reset_requests (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    requested_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
   CREATE INDEX IF NOT EXISTS idx_meals_date ON meals(date);
   CREATE INDEX IF NOT EXISTS idx_deposits_date ON deposits(date);
   CREATE INDEX IF NOT EXISTS idx_bazar_date ON bazar(date);

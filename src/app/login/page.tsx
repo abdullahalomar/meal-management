@@ -24,11 +24,12 @@ function GoogleIcon() {
 }
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [form, setForm] = useState({ name: "", phone: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [google, setGoogle] = useState(false);
+  const [sent, setSent] = useState(false);
   const { tr } = useLang();
 
   useEffect(() => {
@@ -46,6 +47,12 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
+      if (mode === "forgot") {
+        await api("/api/auth/forgot", { method: "POST", json: { phone: form.phone } });
+        setSent(true);
+        setLoading(false);
+        return;
+      }
       await api(`/api/auth/${mode}`, { method: "POST", json: form });
       const next = new URLSearchParams(window.location.search).get("next");
       // full reload so every page refetches with the new session; only allow local paths
@@ -56,13 +63,16 @@ export default function LoginPage() {
     }
   }
 
+  const switchMode = (m: typeof mode) => {
+    setMode(m);
+    setError("");
+    setSent(false);
+  };
+
   const tab = (m: typeof mode, label: string) => (
     <button
       type="button"
-      onClick={() => {
-        setMode(m);
-        setError("");
-      }}
+      onClick={() => switchMode(m)}
       className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
     >
       {label}
@@ -81,10 +91,34 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1">
-          {tab("login", tr("Log in", "লগইন"))}
-          {tab("register", tr("Sign up", "নতুন অ্যাকাউন্ট"))}
-        </div>
+        {mode === "forgot" ? (
+          <div className="mb-5">
+            <h2 className="font-semibold text-slate-900">{tr("Forgot password", "পাসওয়ার্ড ভুলে গেছেন")}</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {tr(
+                "Enter your mobile number. An admin will see your request and give you a link to set a new password.",
+                "আপনার মোবাইল নম্বর দিন। অ্যাডমিন আপনার অনুরোধ দেখে নতুন পাসওয়ার্ড দেওয়ার একটা লিংক দেবেন।"
+              )}
+            </p>
+          </div>
+        ) : (
+          <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1">
+            {tab("login", tr("Log in", "লগইন"))}
+            {tab("register", tr("Sign up", "নতুন অ্যাকাউন্ট"))}
+          </div>
+        )}
+
+        {sent ? (
+          <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
+            <div className="font-semibold">✓ {tr("Request sent", "অনুরোধ পাঠানো হয়েছে")}</div>
+            <p className="mt-1">
+              {tr(
+                "If this number has an account, the admins can now see your request. Ask an admin for your reset link.",
+                "এই নম্বরে অ্যাকাউন্ট থাকলে অ্যাডমিনরা এখন আপনার অনুরোধ দেখতে পাবেন। রিসেট লিংকের জন্য অ্যাডমিনকে বলুন।"
+              )}
+            </p>
+          </div>
+        ) : (
 
         <form onSubmit={submit} className="space-y-3">
           {mode === "register" && (
@@ -105,8 +139,16 @@ export default function LoginPage() {
               autoComplete="tel"
             />
           </div>
+          {mode !== "forgot" && (
           <div>
-            <label className="mb-1 block text-sm text-slate-600">{tr("Password", "পাসওয়ার্ড")}</label>
+            <div className="mb-1 flex items-baseline justify-between">
+              <label className="block text-sm text-slate-600">{tr("Password", "পাসওয়ার্ড")}</label>
+              {mode === "login" && (
+                <button type="button" onClick={() => switchMode("forgot")} className="text-xs font-medium text-emerald-700 hover:underline">
+                  {tr("Forgot password?", "পাসওয়ার্ড ভুলে গেছেন?")}
+                </button>
+              )}
+            </div>
             <input
               type="password"
               className={inputCls}
@@ -116,13 +158,27 @@ export default function LoginPage() {
               placeholder={mode === "register" ? tr("At least 6 characters", "কমপক্ষে ৬ অক্ষর") : ""}
             />
           </div>
+          )}
           {error && <p className="text-sm text-rose-600">{error}</p>}
           <button className={`${btnCls} w-full`} disabled={loading}>
-            {loading ? tr("Please wait…", "অপেক্ষা করুন…") : mode === "login" ? tr("Log in", "লগইন") : tr("Create account", "অ্যাকাউন্ট খুলুন")}
+            {loading
+              ? tr("Please wait…", "অপেক্ষা করুন…")
+              : mode === "login"
+                ? tr("Log in", "লগইন")
+                : mode === "register"
+                  ? tr("Create account", "অ্যাকাউন্ট খুলুন")
+                  : tr("Send request", "অনুরোধ পাঠান")}
           </button>
         </form>
+        )}
 
-        {google && (
+        {mode === "forgot" && (
+          <button type="button" onClick={() => switchMode("login")} className="mt-4 text-sm font-medium text-emerald-700 hover:underline">
+            ← {tr("Back to log in", "লগইনে ফিরে যান")}
+          </button>
+        )}
+
+        {google && mode !== "forgot" && (
           <>
             <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
               <div className="h-px flex-1 bg-slate-200" />
